@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bentuk asli internet: dari router rumah ke seluruh dunia</title>
+<meta name="claude:search" content="Animasi interaktif berbahasa Indonesia tentang struktur internet. Tampilan menjauh bertahap dari router Wi-Fi rumah, fiber lingkungan, ISP, Internet Exchange, kabel laut, sampai jaring jaringan dunia. Bisa diputar otomatis atau dipilih per tahap.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#edf2f8;--ink:#14223a;--mut:#4d5d78;--a:#c97d00;--g:#0d8670;--b:#2f62d9;--r:#c93a68;--line:#bccade;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1b30;--ink:#e8eefb;--mut:#a5b5d0;--a:#ffb938;--g:#35cfae;--b:#6e9bff;--r:#ff6f9a;--line:#31456a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1b30;--ink:#e8eefb;--mut:#a5b5d0;--a:#ffb938;--g:#35cfae;--b:#6e9bff;--r:#ff6f9a;--line:#31456a}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{min-height:100%;max-width:960px;margin:auto;padding:12px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+h1{margin:0;font-size:1.6rem;line-height:1.2}
+h2{margin:0;font-size:1.2rem}
+p{margin:4px 0;max-width:70ch;color:var(--mut)}
+nav,.ctl{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:.85rem;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{position:relative;flex:1;min-height:340px}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+section{min-height:7.5em}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Bentuk asli internet</h1>
+<nav id="nav" aria-label="Tahap"></nav>
+<div class="stage"><canvas id="c" role="img"></canvas></div>
+<section aria-live="polite"><h2 id="t"></h2><p id="d"></p></section>
+<div class="ctl"><button id="prev">Mendekat</button><button id="play"></button><button id="next">Menjauh</button></div>
+<small>Ini skema untuk belajar, bukan peta berskala.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d'),K=7;
+// simpul: [x, y, label, warna, bentuk, ukuran]; f = gelembung berisi tahap sebelumnya
+const S=[
+{s:'Rumah',t:'Di rumahmu',d:'HP, laptop, dan TV bicara ke router lewat Wi-Fi. Router memberi tiap alat alamat lokal (misalnya 192.168.1.5), lalu mengirim data mereka ke luar. Sering kali router ini menyatu dengan modem fiber (ONT).',
+n:[[0,0,'Router Wi-Fi','a','w',1.7],[-.7,-.55,'HP','a'],[.7,-.55,'Laptop','a'],[-.7,.45,'TV','a'],[.7,.45,'CCTV','a'],[0,.78,'Fiber ke luar','g']],l:[[1,0],[2,0],[3,0],[4,0],[0,5]]},
+{s:'Lingkungan',t:'Di lingkunganmu',d:'Gelembung itu rumahmu tadi. Serat optik dari banyak rumah berkumpul di kotak pada tiang (ODP), lalu di lemari pinggir jalan (ODC), lalu masuk ke perangkat ISP bernama OLT.',f:0,
+n:[[-.75,-.55,'Rumahmu','a'],[-.8,.15,'Tetangga','a','h'],[-.7,.7,'Warung','a','h'],[-.3,0,'ODP di tiang','g'],[0,-.65,'ODP lain','g'],[0,.65,'ODP lain','g'],[.3,0,'ODC','g','s'],[.8,0,'OLT milik ISP','g','s',1.5]],l:[[0,3],[1,3],[2,3],[3,6],[4,6],[5,6],[6,7]]},
+{s:'ISP',t:'Jaringan ISP (penyedia internet)',d:'Router besar milik ISP memilih arah tiap paket data. Server DNS menerjemahkan nama seperti google.com menjadi alamat IP.',f:0,
+n:[[-.7,-.45,'Sentralmu','g'],[-.75,.45,'Sentral lain','g'],[-.25,-.78,'Sentral lain','g'],[-.15,.05,'Router inti','b','s',1.6],[.3,.45,'Router cadangan','b','s'],[.25,-.45,'Server DNS','b'],[.78,-.15,'Ke IXP','r'],[.72,.72,'Ke luar negeri','b']],l:[[0,3],[1,3],[2,3],[1,4],[3,4],[3,5],[3,6],[4,6],[4,7]]},
+{s:'IXP',t:'Internet Exchange (IXP)',d:'IXP bukan router raksasa. Intinya switch besar tempat banyak jaringan bertukar data langsung, tanpa memutar jauh. Di Indonesia contohnya IIX (APJII) dan OpenIXP.',f:1,
+n:[[0,0,'Switch IXP','r','s',2.4],[-.72,-.35,'ISP-mu','b'],[-.6,.55,'ISP lain','b'],[.05,.75,'Operator seluler','b'],[.7,.45,'Bank','b'],[.75,-.35,'Google','g'],[.3,-.75,'Netflix','g'],[-.25,-.75,'Kampus','b']],l:[[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]]},
+{s:'Kabel laut',t:'Antarnegara lewat dasar laut',d:'Hampir semua data antarbenua lewat serat optik di dasar laut, bukan satelit. Dari Indonesia, banyak jalur melewati Singapura.',f:0,c:1,lc:'b',
+n:[[-.45,.4,'Indonesia','r'],[-.3,-.1,'Singapura','r','',1.5],[.4,-.6,'Jepang','r'],[.8,0,'Amerika','r','',1.5],[.3,.7,'Australia','r'],[-.35,-.7,'India','r'],[-.82,-.3,'Eropa','r','',1.5]],l:[[0,1],[1,0],[0,4],[1,2],[2,3],[4,3],[1,5],[5,6],[1,6]]},
+{s:'Dunia',t:'Bentuk aslinya: jaring tanpa pusat',d:'Tidak ada router pusat dunia. Internet adalah puluhan ribu jaringan yang saling sambung: sedikit simpul raksasa, banyak simpul kecil. Kalau satu jalur putus, data biasanya bisa lewat jalan lain.',f:0,
+n:[[-.55,.4,'Kawasanmu','a'],[-.05,.02,'Tier 1','b','',2.2],[.45,-.35,'Tier 1','b','',2.2],[.35,.45,'IXP besar','r','',2],[-.4,-.4,'Raksasa konten','g','',2]],l:[[0,1],[0,3],[1,2],[1,3],[1,4],[2,3],[2,4]]}
+];
+// simpul kecil dunia: menempel ke simpul terdekat
+const W=S[5];let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+while(W.n.length<95){const a=rnd()*6.283,q=Math.sqrt(rnd()),p=[Math.cos(a)*q*.95,Math.sin(a)*q*.9,'',['a','g','b','r'][rnd()*4|0],'',.45];
+if(Math.hypot(p[0]+.55,p[1]-.4)<.2)continue;
+let best=1,m=9;W.n.forEach((n,j)=>{const d=Math.hypot(n[0]-p[0],n[1]-p[1])*(j<5?.6:1);if(j&&d<m){m=d;best=j}});
+W.l.push([W.n.length,best]);if(rnd()<.2)W.l.push([W.n.length,1+(rnd()*4|0)]);W.n.push(p)}
+
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches,C={};
+let z=0,goal=0,auto=!red,wait=0,T=0,last=performance.now(),w,h,kx,ky,B;
+const dot=(a,b,r)=>{x.beginPath();x.arc(a,b,Math.max(.4,r),0,7);x.fill()};
+function shape(k,a,b,r,col){
+ x.fillStyle=col;x.beginPath();
+ if(k==='h'){x.moveTo(a-r,b+r);x.lineTo(a-r,b-r*.2);x.lineTo(a,b-r*1.2);x.lineTo(a+r,b-r*.2);x.lineTo(a+r,b+r)}
+ else if(k==='s'||k==='w')x.rect(a-r*1.2,b-r*.75,r*2.4,r*1.5);
+ else x.arc(a,b,r,0,7);
+ x.fill();
+ if(k==='w'){const g=x.globalAlpha;x.strokeStyle=col;x.lineWidth=Math.max(.5,r*.13);
+  for(let i=0;i<3;i++){const p=(T*.5+i/3)%1;x.globalAlpha=g*(1-p);x.beginPath();x.arc(a,b-r*.75,r*(.4+p*2.2),-2.4,-.74);x.stroke()}
+  x.globalAlpha=g}
+}
+function draw(i,ox,oy,k,al,la,child){
+ if(al<.01)return;
+ const s=S[i],X=n=>w/2+(ox+k*n[0])*kx,Y=n=>h/2+(oy+k*n[1])*ky,r=B*Math.min(k,1.6);
+ s.l.forEach(([a,b],j)=>{
+  const A=s.n[a],E=s.n[b],ax=X(A),ay=Y(A),bx=X(E),by=Y(E),bend=s.c?.16:0,
+  mx=(ax+bx)/2+(by-ay)*bend,my=(ay+by)/2-(bx-ax)*bend;
+  x.strokeStyle=x.fillStyle=C[s.lc||E[3]];x.globalAlpha=al*.4;x.lineWidth=Math.max(.4,1.8*Math.min(k,1));
+  x.beginPath();x.moveTo(ax,ay);x.quadraticCurveTo(mx,my,bx,by);x.stroke();
+  let p=(T*.3+j*.37)%1;if(j%2)p=1-p;const q=1-p;x.globalAlpha=al;
+  dot(q*q*ax+2*q*p*mx+p*p*bx,q*q*ay+2*q*p*my+p*p*by,r*(i===5?.25:.4));
+ });
+ s.n.forEach((n,j)=>{
+  const a=X(n),b=Y(n);let off=r*(n[5]||1);x.globalAlpha=al;
+  if(j===s.f){const rx=kx*k/K*1.1;off=ky*k/K*1.1;
+   x.fillStyle=C.bg;x.strokeStyle=C.a;x.lineWidth=1.5;x.beginPath();x.ellipse(a,b,rx,off,0,0,7);x.fill();x.stroke();
+   if(child)draw(i-1,ox+k*n[0],oy+k*n[1],k/K,al,0);
+  }else shape(n[4],a,b,off,C[n[3]]);
+  if(n[2]&&la>0){x.globalAlpha=al*la;x.textAlign='center';x.font=`700 ${w<500?11:14}px "Bricolage Grotesque",system-ui`;
+   x.lineWidth=4;x.strokeStyle=C.bg;x.strokeText(n[2],a,b+off+15);x.fillStyle=C.ink;x.fillText(n[2],a,b+off+15)}
+ });
+ x.globalAlpha=1;
+}
+function ui(){
+ $('t').textContent=S[goal].t;$('d').textContent=S[goal].d;cv.setAttribute('aria-label','Diagram: '+S[goal].t);
+ [...$('nav').children].forEach((e,i)=>e.setAttribute('aria-current',i===goal));
+ $('play').textContent=auto?'Jeda tur':'Putar tur';
+ $('prev').disabled=!goal;$('next').disabled=goal===5;
+}
+const go=n=>{goal=Math.max(0,Math.min(5,n));wait=0;ui()};
+S.forEach((s,i)=>{const e=document.createElement('button');e.textContent=(i+1)+'. '+s.s;e.onclick=()=>{auto=false;go(i)};$('nav').append(e)});
+$('prev').onclick=()=>{auto=false;go(goal-1)};
+$('next').onclick=()=>{auto=false;go(goal+1)};
+$('play').onclick=()=>{auto=!auto;wait=0;ui()};
+function frame(now){
+ const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ if(!red||auto)T+=dt;
+ if(auto&&z===goal&&(wait+=dt)>8)go((goal+1)%6);
+ const step=dt*.7;z=red||Math.abs(goal-z)<=step?goal:z+Math.sign(goal-z)*step;
+ const cs=getComputedStyle(document.documentElement);
+ for(const k of ['bg','ink','a','g','b','r'])C[k]=cs.getPropertyValue('--'+k).trim();
+ const d=devicePixelRatio||1;w=cv.clientWidth;h=cv.clientHeight;
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+ kx=Math.min(w*.43,h*.75);ky=h*.41;B=Math.max(6,Math.min(w,h)*.022);
+ const i=Math.floor(z),t=z-i;
+ if(!t)draw(i,0,0,1,1,1,i>0);
+ else{const e=t*t*(3-2*t),N=S[i+1],P=N.n[N.f],s=K**(1-e);
+  draw(i+1,P[0]*(e-s),P[1]*(e-s),s,e,Math.max(0,e*3-2));
+  draw(i,P[0]*e,P[1]*e,s/K,1,Math.max(0,1-e*3),i>0)}
+ requestAnimationFrame(frame);
+}
+ui();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
